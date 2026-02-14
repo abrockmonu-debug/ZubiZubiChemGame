@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Zubi Adaptive Scanner</title>
+    <style>
+        body { margin: 0; background: #050505; color: #fff; font-family: 'Courier New', monospace; overflow: hidden; }
+        #ui { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.9); padding: 15px; border: 2px solid #00ffcc; z-index: 10; border-radius: 8px; }
+        #display-toggle { margin-top: 10px; padding: 8px; background: #00ffcc; color: #000; border: none; cursor: pointer; font-weight: bold; width: 100%; }
+        #palette { position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; }
+        .ele { width: 50px; height: 50px; cursor: pointer; border: 2px solid transparent; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; color: black; transition: all 0.3s; }
+        .ele.active { border-color: white; box-shadow: 0 0 10px white; }
+        #level-bar { position: absolute; right: 0; top: 0; width: 60px; height: 100vh; background: #111; overflow-y: auto; border-left: 1px solid #333; }
+        .lvl-btn { width: 100%; height: 40px; background: #222; color: #888; border: 1px solid #333; cursor: pointer; }
+        .lvl-btn:hover { color: #fff; background: #333; }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <h2 id="lvl-name">Level 1</h2>
+        <div id="goal" style="color: #888;">82 83 84 (We do that)</div>
+        <button id="display-toggle" onclick="toggleDisplay()">SCAN MODE: SYMBOL</button>
+    </div>
+
+    <div id="palette">
+        <div class="ele active" style="background: blue;" onclick="sel('C', '6', 'Carbon', 'blue', this)">C</div>
+        <div class="ele" style="background: red;" onclick="sel('H', '1', 'Hydrogen', 'red', this)">H</div>
+        <div class="ele" style="background: yellow;" onclick="sel('O', '8', 'Oxygen', 'yellow', this)">O</div>
+        <div class="ele" style="background: saddlebrown;" onclick="sel('V', '23', 'Vanadium', 'saddlebrown', this)">V</div>
+        <div class="ele" style="background: green;" onclick="sel('W', '74', 'Tungsten', 'green', this)">W</div>
+        <div class="ele" style="background: purple;" onclick="sel('P', '15', 'Phosphorus', 'purple', this)">P</div>
+        <div class="ele" style="background: white;" onclick="sel('S', '16', 'Sulfur', 'white', this)">S</div>
+    </div>
+
+    <div id="level-bar"></div>
+    <canvas id="chemCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('chemCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth - 60;
+        canvas.height = window.innerHeight;
+
+        let curElem = { sym: 'C', num: '6', name: 'Carbon', color: 'blue' };
+        let atoms = [];
+        let viewMode = 0; // 0: Sym, 1: Num, 2: Name
+        const modes = ["SYMBOL", "ATOMIC #", "NAME"];
+
+        function toggleDisplay() {
+            viewMode = (viewMode + 1) % 3;
+            document.getElementById('display-toggle').innerText = "SCAN MODE: " + modes[viewMode];
+        }
+
+        function sel(sym, num, name, color, el) {
+            curElem = { sym, num, name, color };
+            document.querySelectorAll('.ele').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        const bar = document.getElementById('level-bar');
+        for(let i=1; i<=50; i++) {
+            let b = document.createElement('button');
+            b.className = 'lvl-btn'; b.innerText = i;
+            b.onclick = () => { atoms = []; document.getElementById('lvl-name').innerText = "Level " + i; };
+            bar.appendChild(b);
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            if(e.clientX < window.innerWidth - 60) {
+                atoms.push({ x: e.clientX, y: e.clientY, ...curElem });
+            }
+        });
+
+        function draw() {
+            ctx.fillStyle = "#050505";
+            ctx.fillRect(0,0,canvas.width, canvas.height);
+
+            atoms.forEach((a, i) => {
+                if(i > 0) {
+                    ctx.beginPath();
+                    ctx.moveTo(atoms[i-1].x, atoms[i-1].y);
+                    ctx.lineTo(a.x, a.y);
+                    ctx.strokeStyle = "rgba(0, 255, 204, 0.2)";
+                    ctx.stroke();
+                }
+                
+                // Adaptive Sizing
+                let w = viewMode === 2 ? 110 : 50;
+                let h = 50;
+
+                ctx.fillStyle = a.color;
+                ctx.fillRect(a.x - w/2, a.y - h/2, w, h);
+                ctx.strokeStyle = "white";
+                ctx.lineWidth = 2;
+                ctx.strokeRect(a.x - w/2, a.y - h/2, w, h);
+
+                // Text Display
+                ctx.fillStyle = (a.color === 'white' || a.color === 'yellow') ? 'black' : 'white';
+                ctx.textAlign = "center";
+                let text = viewMode === 0 ? a.sym : (viewMode === 1 ? a.num : a.name);
+                ctx.font = viewMode === 2 ? "bold 12px Arial" : "bold 18px Arial";
+                ctx.fillText(text, a.x, a.y + 6);
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+    </script>
+</body>
+</html>
